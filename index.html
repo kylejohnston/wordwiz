@@ -49,8 +49,13 @@
         </svg>
       </h1>
       <div class="start">
+        <fieldset class="block modes">
+          <legend class="visually-hidden">Game mode</legend>
+          <label><input type="radio" name="mode" value="chain" checked><span>Chain</span></label>
+          <label><input type="radio" name="mode" value="classic"><span>Classic</span></label>
+        </fieldset>
         <div class="block shadow">
-          <input type="text" id="seed-letter" maxlength="1" class="uppercase" style="width: 60px;">
+          <input type="text" id="seed-letter" maxlength="1" class="uppercase" style="width: 60px;" autocomplete="off">
           <label for="seed-letter" class="color-base">Choose a letter</label>
         </div>
         <div class="block">
@@ -60,20 +65,41 @@
           </label>
           <label for="timer-toggle">Add timer</label>
         </div>
+        <div class="block">
+          <label class="switch">
+            <input type="checkbox" id="sound-toggle" checked>
+            <span class="slider round"></span>
+          </label>
+          <label for="sound-toggle">Sound</label>
+        </div>
         <button id="start-game" class="disabled">START</button>
       </div>
 
       <div id="game-container" class="shadow" style="display: none;">
         <div class="game-info">
-          <h2 id="message"></h2>
+          <h2 id="message" tabindex="-1" aria-live="polite"></h2>
           <div id="timer-container"><h2 id="timer"><span>01:00</span></h2></div>
         </div>
+        <div id="chain-panel">
+          <p id="chain-status"></p>
+          <div id="chain-words"></div>
+        </div>
         <div class="game-inputs">
-          <input type="text" id="word-input" placeholder="Enter a word">
+          <div id="next-letter" role="img"></div>
+          <input type="text" id="word-input" placeholder="Enter a word" aria-label="Enter a word" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
           <button id="submit-word">ADD WORD</button>
         </div>
+        <div id="chain-help">
+          <button id="hint" class="quiet">Hint</button>
+          <p id="hint-text" aria-live="polite"></p>
+        </div>
+        <div id="letters" role="img"></div>
         <div id="word-list"></div>
-        <button id="stop-game" disabled>Stop Game</button>
+        <div id="summary"></div>
+        <div class="game-actions">
+          <button id="play-again">Play again</button>
+          <button id="stop-game" class="quiet" disabled>Stop Game</button>
+        </div>
       </div>
     </div>
 
@@ -81,16 +107,32 @@
     <div class="secondary">
       <div class="instructions">
         <h2>How to play</h2>
-        <p>Choose a letter then type as many words as you can think of that start with that letter.</p>
-        <p>For an extra challenge, add a timer. You’ll have one minute to type as many words as you can think of.</p>
+        <div id="chain-instructions">
+          <p>Each word starts with the last letter of the one before: <strong>apple</strong>, <strong>eagle</strong>, <strong>echo</strong>.</p>
+          <ul>
+            <li>Make a chain of 20 words, with 3 or more letters each.</li>
+            <li>Score 1 point per letter, plus 5 when a word ends in a letter you haven’t reached yet.</li>
+            <li>End a word in X and your next word can start with any letter.</li>
+            <li>Stuck? A hint reveals one letter and costs 1 point.</li>
+          </ul>
+          <p>Add a timer to play until the clock runs out. Every word earns extra seconds, and longer words earn more.</p>
+          <p>Choose a first letter, or leave it blank for a surprise.</p>
+        </div>
+        <div id="classic-instructions">
+          <p>Choose a letter then type as many words as you can think of that start with that letter.</p>
+          <p>For an extra challenge, add a timer. You’ll have one minute to type as many words as you can think of.</p>
+        </div>
       </div>
       
       <div class="high-scores">
         <h2>High Scores</h2>
+        <div id="chain-scores"></div>
         <div id="history-container"></div>
       </div>
     </div>
   </div>
+<script src="sounds.js"></script>
 <script src="script.js"></script>
+<script src="words/words.js" async></script>
 </body>
 </html>
