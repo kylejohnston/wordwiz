@@ -4,14 +4,13 @@ const Sounds = (() => {
     // Two octaves of C major pentatonic. Any two of these notes sound good together.
     const SCALE = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00];
 
-    let enabled = localStorage.getItem('wordGameSound') !== 'off';
     let context;
     let output;
 
     // Browsers only allow audio after a tap or key press, so call this from one.
     function unlock() {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (!enabled || !AudioContextClass) return;
+        if (!AudioContextClass) return;
         if (!context) {
             context = new AudioContextClass();
             output = connectOutput(context);
@@ -66,30 +65,17 @@ const Sounds = (() => {
     };
 
     function play(name, ...args) {
-        if (!enabled || !context) return;
+        if (!context) return;
         patterns[name]((...noteArgs) => note(context, output, ...noteArgs), ...args);
     }
 
     function playVoice(delay) {
-        if (!enabled) return;
         setTimeout(() => {
-            if (!enabled) return;
             const audio = new Audio('media/good-game-liam.mp3');
             audio.volume = 0.5;
             audio.play().catch(error => console.error('Error playing audio:', error));
         }, delay);
     }
 
-    function setEnabled(value) {
-        enabled = value;
-        localStorage.setItem('wordGameSound', enabled ? 'on' : 'off');
-        if (enabled) {
-            unlock();
-            play('word', 4);
-        } else if (context) {
-            context.suspend().catch(() => {});
-        }
-    }
-
-    return { unlock, play, playVoice, setEnabled, isEnabled: () => enabled, patterns, note, connectOutput };
+    return { unlock, play, playVoice, patterns, note, connectOutput };
 })();

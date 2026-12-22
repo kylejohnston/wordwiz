@@ -68,6 +68,18 @@ p {
   position: relative;
 }
 
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.header h1 { margin: 0; }
+
+.header svg { display: block; }
+
 .start {
   display: flex;
   flex-wrap: wrap;
@@ -167,7 +179,7 @@ button {
   transition: all 0.3s ease-out;
 }
 
-button:hover, button:focus {
+button:hover, button:focus-visible {
   transform: scale(1.05);
   border: none;
   cursor: pointer;
@@ -324,6 +336,7 @@ input:checked + .slider:before {
 }
 
 /* Modes: show only what belongs to the current one */
+body[data-mode="chain"] #letter-picker,
 body[data-mode="chain"] #classic-instructions,
 body[data-mode="chain"] #history-container,
 body[data-mode="classic"] #chain-instructions,
@@ -557,6 +570,10 @@ button:disabled {
     grid-template-columns: 1fr;
     grid-template-rows: 1fr;
     gap: 48px;
+  }
+  .header {
+    flex-direction: column;
+    align-items: stretch;
   }
   .start {
     flex-direction: column;

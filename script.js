@@ -16,7 +16,6 @@ const historyContainer = byId('history-container');
 const timerElement = byId('timer');
 const timerContainer = byId('timer-container');
 const timerToggle = byId('timer-toggle');
-const soundToggle = byId('sound-toggle');
 const chainStatusElement = byId('chain-status');
 const chainWordsElement = byId('chain-words');
 const chainScoresElement = byId('chain-scores');
@@ -33,7 +32,7 @@ const CHAIN_LENGTH = 20;            // words in a round without the timer
 const MIN_WORD_LENGTH = 3;
 const NEW_LETTER_BONUS = 5;
 const TRICKY_SECONDS = 8;           // slower than this counts as a tricky letter
-const SURPRISE_LETTERS = 'abcdefghilmnoprstw';
+const STARTING_LETTERS = 'abcdefghilmnoprstw';
 const ROUND_SECONDS = 60;           // also the most time a player can bank
 const MAX_SECONDS_PER_WORD = 8;     // drops by 1 every ten words...
 const MIN_SECONDS_PER_WORD = 2;     // ...but never below this
@@ -82,7 +81,7 @@ function everydayWords(letter, count) {
 
 startGameButton.addEventListener('click', () => startGame());
 stopGameButton.addEventListener('click', stopGame);
-playAgainButton.addEventListener('click', () => startGame(mode === 'classic' ? seedLetter : ''));
+playAgainButton.addEventListener('click', () => startGame(seedLetter));
 submitButton.addEventListener('click', submitWord);
 hintButton.addEventListener('click', showHint);
 wordInput.addEventListener('keydown', event => {
@@ -98,10 +97,9 @@ seedLetterInput.addEventListener('keydown', event => {
     }
 });
 modeInputs.forEach(input => input.addEventListener('change', () => setMode(input.value)));
-soundToggle.addEventListener('change', () => Sounds.setEnabled(soundToggle.checked));
-[timerToggle, soundToggle].forEach(toggle => toggle.addEventListener('keydown', event => {
-    if (event.key === 'Enter') toggle.click();
-}));
+timerToggle.addEventListener('keydown', event => {
+    if (event.key === 'Enter') timerToggle.click();
+});
 
 function setMode(newMode) {
     mode = newMode;
@@ -116,9 +114,8 @@ function isLetter(value) {
 }
 
 function updateStartButton() {
-    // Chain mode can pick a surprise letter, so it can start with the box empty.
-    const value = seedLetterInput.value;
-    const ready = isLetter(value) || (mode === 'chain' && value === '');
+    // Chain mode picks its own letter, so it's always ready to start.
+    const ready = mode === 'chain' || isLetter(seedLetterInput.value);
     startGameButton.disabled = playing || !ready;
     startGameButton.classList.toggle('disabled', startGameButton.disabled);
 }
@@ -135,10 +132,9 @@ function startGame(letter = seedLetterInput.value) {
     clearInterval(timer);
     Sounds.unlock();
 
-    seedLetter = letter.toLowerCase();
-    if (!seedLetter && mode === 'chain') {
-        seedLetter = SURPRISE_LETTERS[Math.floor(Math.random() * SURPRISE_LETTERS.length)];
-    }
+    seedLetter = mode === 'chain'
+        ? STARTING_LETTERS[Math.floor(Math.random() * STARTING_LETTERS.length)]
+        : letter.toLowerCase();
     if (!isLetter(seedLetter)) return;
 
     words = [];
@@ -185,7 +181,7 @@ function stopGame() {
     stopGameButton.disabled = true;
     overlay.classList.remove('active');
     logoElement.classList.remove('active');
-    seedLetterInput.focus();
+    (mode === 'chain' ? startGameButton : seedLetterInput).focus();
 }
 
 function showResults() {
@@ -267,16 +263,14 @@ function startChain() {
     }
     gameContainer.classList.remove('loading');
     chain = {
-        letter: seedLetter === 'x' ? '' : seedLetter, // '' means any letter
+        letter: seedLetter, // '' means any letter
         reached: new Set([seedLetter]),
         links: [],
         score: 0,
         hint: null,
         letterShownAt: Date.now(),
     };
-    showMessage(chain.letter
-        ? `Start with a word beginning with "${chain.letter.toUpperCase()}"`
-        : 'Start with any word you like', 'success');
+    showMessage(`Start with a word beginning with "${chain.letter.toUpperCase()}"`, 'success');
     updateChain();
 }
 
@@ -542,7 +536,6 @@ function updateHistory() {
             </div>`).join('');
 }
 
-soundToggle.checked = Sounds.isEnabled();
 setMode(localStorage.getItem('wordGameMode') === 'classic' ? 'classic' : 'chain');
 updateHistory();
-seedLetterInput.focus();
+if (mode === 'classic') seedLetterInput.focus();
