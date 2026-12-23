@@ -78,7 +78,10 @@ p {
 
 .header h1 { margin: 0; }
 
-.header svg { display: block; }
+.header svg {
+  display: block;
+  max-width: 100%;
+}
 
 .start {
   display: flex;
@@ -336,16 +339,22 @@ input:checked + .slider:before {
 }
 
 /* Modes: show only what belongs to the current one */
-body[data-mode="chain"] #letter-picker,
-body[data-mode="chain"] #classic-instructions,
-body[data-mode="chain"] #history-container,
-body[data-mode="classic"] #chain-instructions,
-body[data-mode="classic"] #chain-scores,
+body:not([data-mode="classic"]) #letter-picker,
+body:not([data-mode="classic"]) #classic-instructions,
+body:not([data-mode="classic"]) #history-container,
+body:not([data-mode="chain"]) #chain-instructions,
+body:not([data-mode="chain"]) #chain-scores,
+body:not([data-mode="daily"]) #daily-instructions,
+body:not([data-mode="daily"]) #daily-scores,
+body[data-mode="daily"] #timer-picker,
 #game-container.classic #chain-panel,
 #game-container.classic #next-letter,
 #game-container.classic #chain-help,
 #game-container.classic #letters,
-#game-container.chain #word-list,
+#game-container.chained #word-list,
+#game-container.daily #play-again,
+#game-container:not(.daily) #share,
+#game-container:not(.finished) #share,
 #game-container.loading #chain-panel,
 #game-container.loading .game-inputs,
 #game-container.loading #chain-help,
@@ -360,13 +369,24 @@ body[data-mode="classic"] #chain-scores,
 }
 
 .modes {
+  position: relative;
   border: none;
   margin: 0;
   padding: 6px;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-.modes label { cursor: pointer; }
+.modes::-webkit-scrollbar { display: none; }
+
+.modes label {
+  position: relative;
+  flex: none;
+  cursor: pointer;
+}
 
 .modes input {
   position: absolute;
@@ -545,10 +565,36 @@ button:disabled {
   gap: 12px;
 }
 
-#chain-scores {
+#chain-scores,
+#daily-scores {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+
+#daily-scores { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+#daily-scores .history-item { padding: 12px 6px; }
+
+/* Daily challenge */
+#curveball {
+  margin: 12px 0 0;
+  padding: 9px 15px;
+  border: 2px solid var(--base);
+  border-radius: var(--radius);
+  font-weight: 700;
+  color: var(--base);
+}
+
+#share-text {
+  margin: 0 0 12px;
+  padding: 15px 18px;
+  background: var(--tint);
+  border-radius: var(--radius);
+  font-family: var(--font-base);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -567,7 +613,7 @@ button:disabled {
     padding: calc(var(--unit-1) * 2);
   }
   .container {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 1fr;
     gap: 48px;
   }

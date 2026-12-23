@@ -6,6 +6,7 @@ const modeInputs = document.querySelectorAll('input[name="mode"]');
 const seedLetterInput = byId('seed-letter');
 const startGameButton = byId('start-game');
 const stopGameButton = byId('stop-game');
+const shareButton = byId('share');
 const playAgainButton = byId('play-again');
 const gameContainer = byId('game-container');
 const wordInput = byId('word-input');
@@ -19,6 +20,8 @@ const timerToggle = byId('timer-toggle');
 const chainStatusElement = byId('chain-status');
 const chainWordsElement = byId('chain-words');
 const chainScoresElement = byId('chain-scores');
+const dailyScoresElement = byId('daily-scores');
+const curveballElement = byId('curveball');
 const nextLetterElement = byId('next-letter');
 const lettersElement = byId('letters');
 const hintButton = byId('hint');
@@ -32,7 +35,6 @@ const CHAIN_LENGTH = 20;            // words in a round without the timer
 const MIN_WORD_LENGTH = 3;
 const NEW_LETTER_BONUS = 5;
 const TRICKY_SECONDS = 8;           // slower than this counts as a tricky letter
-const STARTING_LETTERS = 'abcdefghilmnoprstw';
 const ROUND_SECONDS = 60;           // also the most time a player can bank
 const MAX_SECONDS_PER_WORD = 8;     // drops by 1 every ten words...
 const MIN_SECONDS_PER_WORD = 2;     // ...but never below this
@@ -48,6 +50,7 @@ let timer;
 let timeLeft = ROUND_SECONDS;
 let timerEnabled = false;
 let chain = null;
+let dailyNumber = 0; // which Daily is being played
 
 /* Word list */
 
@@ -65,11 +68,11 @@ function loadDictionary() {
 }
 
 // Everyday words starting with a letter ('' for any), leaving out words already played.
-function everydayWords(letter, count) {
+function everydayWords(letter, count, matches = () => true) {
     const found = [];
     for (let rank = 0; rank < 3 && found.length < count; rank++) {
         const options = wordGroups[rank].filter(word =>
-            word.startsWith(letter) && word.length >= 4 && word.length <= 7 && !words.includes(word));
+            word.startsWith(letter) && word.length >= 4 && word.length <= 7 && !words.includes(word) && matches(word));
         while (options.length && found.length < count) {
             found.push(options.splice(Math.floor(Math.random() * options.length), 1)[0]);
         }
@@ -84,6 +87,13 @@ stopGameButton.addEventListener('click', stopGame);
 playAgainButton.addEventListener('click', () => startGame(seedLetter));
 submitButton.addEventListener('click', submitWord);
 hintButton.addEventListener('click', showHint);
+shareButton.addEventListener('click', shareResult);
+// Yesterday's Daily may still be on screen when the player comes back to the tab.
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden || playing) return;
+    updateStartButton();
+    updateHistory();
+});
 wordInput.addEventListener('keydown', event => {
     if (event.key !== 'Enter') return;
     event.preventDefault();
@@ -106,9 +116,22 @@ timerToggle.addEventListener('keydown', event => {
 
 function setMode(newMode) {
     mode = newMode;
-    modeInputs.forEach(input => { input.checked = input.value === mode; });
+    modeInputs.forEach(input => {
+        input.checked = input.value === mode;
+        // On narrow screens the modes scroll sideways, so bring the chosen one into view.
+        if (input.checked) {
+            const bar = input.closest('.modes');
+            const label = input.parentElement;
+            bar.scrollLeft = label.offsetLeft - (bar.clientWidth - label.offsetWidth) / 2;
+        }
+    });
     document.body.dataset.mode = mode;
     updateStartButton();
+}
+
+// Chain and Daily share the same rules: each word starts with the last letter of the one before.
+function isChained() {
+    return mode !== 'classic';
 }
 
 function isLetter(value) {
@@ -116,8 +139,10 @@ function isLetter(value) {
 }
 
 function updateStartButton() {
-    // Chain mode picks its own letter, so it's always ready to start.
-    const ready = mode === 'chain' || isLetter(seedLetterInput.value);
+    // Chain and Daily pick their own letter, so they're always ready to start.
+    const ready = isChained() || isLetter(seedLetterInput.value);
+    const dailyLabels = { new: 'START', started: 'RESUME', done: 'SEE RESULT' };
+    startGameButton.textContent = mode === 'daily' ? dailyLabels[Daily.status()] : 'START';
     startGameButton.disabled = playing || !ready;
     startGameButton.classList.toggle('disabled', startGameButton.disabled);
 }
@@ -134,18 +159,23 @@ function startGame(letter = seedLetterInput.value) {
     clearInterval(timer);
     Sounds.unlock();
 
-    seedLetter = mode === 'chain'
-        ? STARTING_LETTERS[Math.floor(Math.random() * STARTING_LETTERS.length)]
-        : letter.toLowerCase();
+    seedLetter = letter.toLowerCase();
+    if (mode === 'chain') {
+        seedLetter = Daily.STARTING_LETTERS[Math.floor(Math.random() * Daily.STARTING_LETTERS.length)];
+    } else if (mode === 'daily') {
+        // Someone who starts just before midnight finishes the puzzle they started.
+        dailyNumber = Daily.today();
+        seedLetter = Daily.puzzle(dailyNumber).letter;
+    }
     if (!isLetter(seedLetter)) return;
 
     words = [];
     chain = null;
-    timerEnabled = timerToggle.checked;
+    timerEnabled = timerToggle.checked && mode !== 'daily';
     timeLeft = ROUND_SECONDS;
     setPlaying(true);
 
-    gameContainer.className = `shadow ${mode}`;
+    gameContainer.className = `shadow ${mode}${isChained() ? ' chained' : ''}`;
     gameContainer.style.display = 'flex';
     timerElement.style.display = 'flex';
     timerContainer.hidden = !timerEnabled;
@@ -153,11 +183,11 @@ function startGame(letter = seedLetterInput.value) {
     summaryElement.innerHTML = '';
     wordInput.value = '';
     stopGameButton.disabled = false;
-    stopGameButton.textContent = mode === 'chain' ? 'Finish now' : 'Stop Game';
+    stopGameButton.textContent = { classic: 'Stop Game', chain: 'Finish now', daily: 'Save for later' }[mode];
     overlay.classList.add('active');
     logoElement.classList.add('active');
 
-    if (mode === 'chain') {
+    if (isChained()) {
         startChain();
     } else {
         wordsUntilReward = randomRewardGap();
@@ -166,11 +196,12 @@ function startGame(letter = seedLetterInput.value) {
         showMessage(`Add words starting with "${seedLetter.toUpperCase()}"`, 'success');
         if (timerEnabled) startTimer();
     }
-    wordInput.focus();
+    if (playing) wordInput.focus();
 }
 
 function stopGame() {
     // Finishing a chain early still counts. Pressing the button again closes the results.
+    // A Daily just closes: it's already saved and can be resumed.
     if (playing && mode === 'chain' && words.length > 0) {
         endChain();
         return;
@@ -183,7 +214,7 @@ function stopGame() {
     stopGameButton.disabled = true;
     overlay.classList.remove('active');
     logoElement.classList.remove('active');
-    (mode === 'chain' ? startGameButton : seedLetterInput).focus();
+    (isChained() ? startGameButton : seedLetterInput).focus();
 }
 
 function showResults() {
@@ -238,7 +269,7 @@ function submitWord() {
         wordInput.focus();
         return;
     }
-    if (mode === 'chain') submitChainWord(word);
+    if (isChained()) submitChainWord(word);
     else submitClassicWord(word);
 }
 
@@ -254,7 +285,7 @@ function celebrate() {
     });
 }
 
-/* Chain mode */
+/* Chain mode, also used by the Daily */
 
 function startChain() {
     if (!loadDictionary()) {
@@ -264,6 +295,7 @@ function startChain() {
         return;
     }
     gameContainer.classList.remove('loading');
+    if (mode === 'daily' && resumeDaily()) return;
     chain = {
         letter: seedLetter, // '' means any letter
         reached: new Set([seedLetter]),
@@ -272,16 +304,26 @@ function startChain() {
         hint: null,
         letterShownAt: Date.now(),
     };
-    showMessage(`Start with a word beginning with "${chain.letter.toUpperCase()}"`, 'success');
+    const start = `Start with a word beginning with "${chain.letter.toUpperCase()}"`;
+    showMessage(mode === 'daily' ? `Daily #${dailyNumber}. ${start}` : start, 'success');
     updateChain();
+}
+
+function roundLength() {
+    return mode === 'daily' ? Daily.LENGTH : CHAIN_LENGTH;
+}
+
+// The curveball for the word being played now, if there is one.
+function currentCurveball() {
+    return mode === 'daily' ? Daily.curveball(dailyNumber, words.length + 1) : undefined;
 }
 
 function waitForWords(attempts = 0) {
     setTimeout(() => {
-        if (!playing || chain || mode !== 'chain') return;
+        if (!playing || chain || !isChained()) return;
         if (window.WORDWIZ_WORDS) {
             startChain();
-            wordInput.focus();
+            if (playing) wordInput.focus();
         } else if (attempts > 100) {
             showMessage('The word list didn’t load. Check your connection, then reload the page.', 'error');
         } else {
@@ -313,17 +355,27 @@ function addLink(word) {
     const hintsUsed = chain.hint ? chain.hint.shown - 1 : 0;
     const points = Math.max(1, word.length - hintsUsed);
     const now = Date.now();
+    const rule = currentCurveball();
+    const curveball = rule && (rule.test(word) ? 'hit' : 'missed');
 
     words.push(word);
-    chain.links.push({ word, startedWith: chain.letter, hintsUsed, seconds: (now - chain.letterShownAt) / 1000 });
+    chain.links.push({
+        word,
+        startedWith: chain.letter,
+        hintsUsed,
+        isNewLetter,
+        curveball,
+        seconds: (now - chain.letterShownAt) / 1000,
+    });
     chain.reached.add(lastLetter);
-    chain.score += points + (isNewLetter ? NEW_LETTER_BONUS : 0);
+    chain.score += points + (isNewLetter ? NEW_LETTER_BONUS : 0) + (curveball === 'hit' ? Daily.CURVEBALL_BONUS : 0);
     chain.letter = lastLetter === 'x' ? '' : lastLetter;
     chain.hint = null;
     chain.letterShownAt = now;
 
     let message = `+${points} for "${word}"`;
     if (isNewLetter) message += `, +${NEW_LETTER_BONUS} for reaching ${lastLetter.toUpperCase()}`;
+    if (curveball === 'hit') message += `, +${Daily.CURVEBALL_BONUS} for the curveball`;
     if (!chain.letter) message += '. Now use any letter!';
 
     if (timerEnabled) {
@@ -342,9 +394,13 @@ function addLink(word) {
     showMessage(message, 'success');
     updateChain();
 
-    if (!timerEnabled && words.length === CHAIN_LENGTH) {
-        endChain();
-    } else if (words.length % 10 === 0) {
+    const complete = !timerEnabled && words.length === roundLength();
+    if (mode === 'daily') Daily.save(dailyNumber, chain, complete);
+
+    if (complete) {
+        if (mode === 'daily') endDaily();
+        else endChain();
+    } else if (curveball === 'hit' || words.length % 10 === 0) {
         Sounds.play('reward');
     } else {
         Sounds.play(isNewLetter ? 'newLetter' : 'word', words.length - 1);
@@ -354,7 +410,11 @@ function addLink(word) {
 function showHint() {
     if (!playing || !chain) return;
     if (!chain.hint) {
-        const [word] = everydayWords(chain.letter, 1);
+        const rule = currentCurveball();
+        const [word] = [
+            ...(rule ? everydayWords(chain.letter, 1, rule.test) : []),
+            ...everydayWords(chain.letter, 1),
+        ];
         if (!word) {
             hintText.textContent = 'No hints left for this letter.';
             return;
@@ -364,6 +424,7 @@ function showHint() {
     // The first letter is already known, so every press reveals a new one.
     chain.hint.shown = Math.min(chain.hint.word.length, chain.hint.shown + 1);
     updateHint();
+    if (mode === 'daily') Daily.save(dailyNumber, chain, false);
     Sounds.play('hint');
     wordInput.focus();
 }
@@ -389,11 +450,15 @@ function chainWordsHtml() {
 function updateChain() {
     const progress = timerEnabled
         ? `${words.length} ${words.length === 1 ? 'word' : 'words'}`
-        : `Word ${Math.min(words.length + 1, CHAIN_LENGTH)} of ${CHAIN_LENGTH}`;
+        : `Word ${Math.min(words.length + 1, roundLength())} of ${roundLength()}`;
     chainStatusElement.innerHTML = `<span>${progress}</span><span>Score: ${chain.score}</span>`;
 
     chainWordsElement.innerHTML = chainWordsHtml();
     chainWordsElement.scrollTop = chainWordsElement.scrollHeight;
+
+    const rule = currentCurveball();
+    curveballElement.hidden = !rule;
+    curveballElement.textContent = rule ? `Curveball: +${Daily.CURVEBALL_BONUS} if your word ${rule.text}` : '';
 
     nextLetterElement.textContent = chain.letter ? chain.letter.toUpperCase() : 'Any';
     nextLetterElement.setAttribute('aria-label',
@@ -418,7 +483,7 @@ function endChain() {
 
     const complete = !timerEnabled && words.length === CHAIN_LENGTH;
     showMessage(timerEnabled && timeLeft <= 0 ? 'Time’s up!' : complete ? 'Chain complete!' : 'Nice chain!', 'success');
-    showChainSummary(isBest, previousBest);
+    showChainSummary(isBest ? 'That’s your best score yet!' : `Your best is ${previousBest}.`);
     showResults();
 
     if (isBest) celebrate();
@@ -426,7 +491,7 @@ function endChain() {
     Sounds.playVoice(isBest ? 1500 : 1000);
 }
 
-function showChainSummary(isBest, previousBest) {
+function showChainSummary(note, extraHtml = '') {
     const rows = [];
     if (words.length) {
         const byLength = [...words].sort((a, b) => b.length - a.length);
@@ -442,7 +507,8 @@ function showChainSummary(isBest, previousBest) {
 
     summaryElement.innerHTML = `
         <p class="final-score"><strong>${chain.score}</strong> points from ${words.length} ${words.length === 1 ? 'word' : 'words'}</p>
-        <p>${isBest ? 'That’s your best score yet!' : `Your best is ${previousBest}.`}</p>
+        <p>${note}</p>
+        ${extraHtml}
         <dl>${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
         ${ideas.length ? `<p>Your trickiest letter was <strong>${tricky.toUpperCase()}</strong>. Some ideas for next time: ${ideas.join(', ')}.</p>` : ''}
         <div class="summary-chain">${chainWordsHtml()}</div>`;
@@ -455,6 +521,65 @@ function trickiestLetter() {
         .filter(link => link.startedWith && (link.hintsUsed || link.seconds >= TRICKY_SECONDS))
         .sort((a, b) => b.hintsUsed - a.hintsUsed || b.seconds - a.seconds);
     return hardest ? hardest.startedWith : '';
+}
+
+/* Daily challenge */
+
+// Picks up a saved Daily. Returns false if today's hasn't been started.
+function resumeDaily() {
+    const saved = Daily.load(dailyNumber);
+    if (!saved) return false;
+
+    chain = { ...saved, reached: new Set(saved.reached), letterShownAt: Date.now() };
+    words = chain.links.map(link => link.word);
+    updateChain();
+    if (saved.done) {
+        showDailyResult();
+    } else {
+        showMessage(`Welcome back to Daily #${dailyNumber}`, 'success');
+    }
+    return true;
+}
+
+function endDaily() {
+    Daily.recordResult(dailyNumber, chain.score);
+    updateHistory();
+    showDailyResult();
+    celebrate();
+    Sounds.play('best');
+    Sounds.playVoice(1500);
+}
+
+function showDailyResult() {
+    const streak = Daily.currentStreak();
+    const note = streak > 1 ? `That’s ${streak} days in a row. ` : '';
+    showMessage(`Daily #${dailyNumber} complete!`, 'success');
+    showChainSummary(`${note}Come back tomorrow for a new one.`,
+        `<pre id="share-text">${Daily.shareText(dailyNumber, chain)}</pre>
+        <p>🟪 new letter, ⬜ letter already reached, ⭐ curveball met, ⚪ curveball missed</p>`);
+    shareButton.textContent = 'Share result';
+    showResults();
+}
+
+async function shareResult() {
+    const text = Daily.shareText(dailyNumber, chain);
+    // Phones and tablets have a familiar share sheet. Elsewhere, copying is quicker.
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+        try {
+            await navigator.share({ text });
+            return;
+        } catch (error) {
+            if (error.name === 'AbortError') return; // the player closed the share sheet
+        }
+    }
+    try {
+        await navigator.clipboard.writeText(text);
+        shareButton.textContent = 'Copied!';
+    } catch (error) {
+        // Copying can be blocked, so select the text for the player to copy themselves.
+        getSelection().selectAllChildren(byId('share-text'));
+        shareButton.textContent = 'Press copy';
+    }
 }
 
 /* Classic mode */
@@ -518,13 +643,20 @@ function updateStats() {
 
 /* High scores */
 
+function scoreTilesHtml(scores) {
+    return scores.map(([label, score]) => `
+        <div class="history-item">
+            <div class="history-letter">${score || '–'}</div>
+            <div class="history-score">${label}</div>
+        </div>`).join('');
+}
+
 function updateHistory() {
-    chainScoresElement.innerHTML = [['20 words', chainStats.untimed], ['Timed', chainStats.timed]]
-        .map(([label, score]) => `
-            <div class="history-item">
-                <div class="history-letter">${score || '–'}</div>
-                <div class="history-score">${label}</div>
-            </div>`).join('');
+    chainScoresElement.innerHTML = scoreTilesHtml([['20 words', chainStats.untimed], ['Timed', chainStats.timed]]);
+
+    const daily = Daily.loadStats();
+    dailyScoresElement.innerHTML = scoreTilesHtml([
+        ['Best score', daily.best], ['Day streak', Daily.currentStreak()], ['Played', daily.played]]);
 
     const best = data => Math.max(data.highScore || 0, data.timedHighScore || 0);
     historyContainer.innerHTML = Object.entries(stats)
@@ -538,6 +670,8 @@ function updateHistory() {
             </div>`).join('');
 }
 
-setMode(localStorage.getItem('wordGameMode') === 'chain' ? 'chain' : 'classic');
+// Links in shared results end in #daily and open that mode.
+const savedMode = location.hash === '#daily' ? 'daily' : localStorage.getItem('wordGameMode');
+setMode(['chain', 'daily'].includes(savedMode) ? savedMode : 'classic');
 updateHistory();
 if (mode === 'classic') seedLetterInput.focus();

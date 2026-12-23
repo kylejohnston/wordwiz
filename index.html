@@ -53,6 +53,7 @@
           <legend class="visually-hidden">Game mode</legend>
           <label><input type="radio" name="mode" value="classic" checked><span>Classic</span></label>
           <label><input type="radio" name="mode" value="chain"><span>Chain</span></label>
+          <label><input type="radio" name="mode" value="daily"><span>Daily</span></label>
         </fieldset>
       </div>
       <div class="start">
@@ -60,7 +61,7 @@
           <input type="text" id="seed-letter" maxlength="1" class="uppercase" style="width: 60px;" autocomplete="off">
           <label for="seed-letter" class="color-base">Choose a letter</label>
         </div>
-        <div class="block">
+        <div id="timer-picker" class="block">
           <label class="switch">
             <input type="checkbox" id="timer-toggle">
             <span class="slider round"></span>
@@ -78,6 +79,7 @@
         <div id="chain-panel">
           <p id="chain-status"></p>
           <div id="chain-words"></div>
+          <p id="curveball" aria-live="polite" hidden></p>
         </div>
         <div class="game-inputs">
           <div id="next-letter" role="img"></div>
@@ -93,6 +95,7 @@
         <div id="summary"></div>
         <div class="game-actions">
           <button id="play-again">Play again</button>
+          <button id="share">Share result</button>
           <button id="stop-game" class="quiet" disabled>Stop Game</button>
         </div>
       </div>
@@ -112,6 +115,17 @@
           </ul>
           <p>Add a timer to play until the clock runs out. Every word earns extra seconds, and longer words earn more.</p>
         </div>
+        <div id="daily-instructions">
+          <p>A new challenge every day. Everyone gets the same starting letter and curveballs, and you get one try. There’s no clock.</p>
+          <ul>
+            <li>Make a chain of 10 words. Each one starts with the last letter of the one before.</li>
+            <li>Score 1 point per letter, plus 5 when a word ends in a letter you haven’t reached yet.</li>
+            <li>Three words come with a curveball, like “has 7 or more letters”. Meet it for 5 more points, or play any word you like.</li>
+            <li>End a word in X and your next word can start with any letter.</li>
+            <li>Stuck? A hint reveals one letter and costs 1 point.</li>
+          </ul>
+          <p>Need a break? Your progress is saved until midnight.</p>
+        </div>
         <div id="classic-instructions">
           <p>Choose a letter then type as many words as you can think of that start with that letter.</p>
           <p>For an extra challenge, add a timer. You’ll have one minute to type as many words as you can think of.</p>
@@ -121,11 +135,13 @@
       <div class="high-scores">
         <h2>High Scores</h2>
         <div id="chain-scores"></div>
+        <div id="daily-scores"></div>
         <div id="history-container"></div>
       </div>
     </div>
   </div>
 <script src="sounds.js"></script>
+<script src="daily.js"></script>
 <script src="script.js"></script>
 <script src="words/words.js" async></script>
 </body>
