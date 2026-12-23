@@ -37,7 +37,7 @@ const ROUND_SECONDS = 60;           // also the most time a player can bank
 const MAX_SECONDS_PER_WORD = 8;     // drops by 1 every ten words...
 const MIN_SECONDS_PER_WORD = 2;     // ...but never below this
 
-let mode = 'chain';
+let mode = 'classic';
 let playing = false;
 let seedLetter = '';
 let words = [];
@@ -96,14 +96,16 @@ seedLetterInput.addEventListener('keydown', event => {
         startGame();
     }
 });
-modeInputs.forEach(input => input.addEventListener('change', () => setMode(input.value)));
+modeInputs.forEach(input => input.addEventListener('change', () => {
+    setMode(input.value);
+    localStorage.setItem('wordGameMode', mode);
+}));
 timerToggle.addEventListener('keydown', event => {
     if (event.key === 'Enter') timerToggle.click();
 });
 
 function setMode(newMode) {
     mode = newMode;
-    localStorage.setItem('wordGameMode', mode);
     modeInputs.forEach(input => { input.checked = input.value === mode; });
     document.body.dataset.mode = mode;
     updateStartButton();
@@ -536,6 +538,6 @@ function updateHistory() {
             </div>`).join('');
 }
 
-setMode(localStorage.getItem('wordGameMode') === 'classic' ? 'classic' : 'chain');
+setMode(localStorage.getItem('wordGameMode') === 'chain' ? 'chain' : 'classic');
 updateHistory();
 if (mode === 'classic') seedLetterInput.focus();
