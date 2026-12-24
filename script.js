@@ -149,6 +149,7 @@ function updateStartButton() {
 
 function setPlaying(value) {
     playing = value;
+    document.body.classList.toggle('playing', value);
     [...modeInputs, seedLetterInput, timerToggle].forEach(input => { input.disabled = value; });
     updateStartButton();
 }
@@ -196,6 +197,8 @@ function startGame(letter = seedLetterInput.value) {
         showMessage(`Add words starting with "${seedLetter.toUpperCase()}"`, 'success');
         if (timerEnabled) startTimer();
     }
+    // "Play again" sits at the bottom of the results, so the new round can start off screen.
+    if (gameContainer.getBoundingClientRect().top < 0) gameContainer.scrollIntoView();
     if (playing) wordInput.focus();
 }
 
