@@ -21,7 +21,7 @@ const chainStatusElement = byId('chain-status');
 const chainWordsElement = byId('chain-words');
 const chainScoresElement = byId('chain-scores');
 const dailyScoresElement = byId('daily-scores');
-const curveballElement = byId('curveball');
+const bonusElement = byId('bonus');
 const nextLetterElement = byId('next-letter');
 const lettersElement = byId('letters');
 const hintButton = byId('hint');
@@ -36,6 +36,8 @@ const ALPHABET = 'abcdefghijklmnopqrstuvwxyz';
 const CHAIN_LENGTH = 20;            // words in a round without the timer
 const MIN_WORD_LENGTH = 3;
 const NEW_LETTER_BONUS = 5;
+const MESSAGE_DURATION = 4000;      // milliseconds a message covers a bonus
+const MESSAGE_FADE = 300;           // milliseconds, matches .leaving in style.css
 const LAST_WORD_PAUSE = 1600;       // milliseconds to see the last word's points before the results
 const TRICKY_SECONDS = 8;           // slower than this counts as a tricky letter
 const ROUND_SECONDS = 60;           // also the most time a player can bank
@@ -50,6 +52,7 @@ let wordsUntilReward = 5;
 let stats = JSON.parse(localStorage.getItem('wordGameStats')) || {};
 let chainStats = JSON.parse(localStorage.getItem('wordGameChainStats')) || {};
 let timer;
+let messageTimer;
 let timeLeft = ROUND_SECONDS;
 let timerEnabled = false;
 let chain = null;
@@ -103,7 +106,7 @@ wordInput.addEventListener('keydown', event => {
     if (!event.repeat) submitWord();
 });
 seedLetterInput.addEventListener('input', updateStartButton);
-// Typing clears an error, which brings back any curveball it was covering.
+// Typing clears an error, which brings back any bonus it was covering.
 wordInput.addEventListener('input', () => {
     if (messageElement.textContent) showMessage('');
 });
@@ -262,10 +265,19 @@ function updateTimerDisplay() {
     timerElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 }
 
-// Messages and curveballs share one space, so only one shows at a time.
+// Messages and bonuses share one space, so only one shows at a time.
+// A message covering a bonus fades out after a few seconds to bring the bonus back.
 function showMessage(text) {
+    clearTimeout(messageTimer);
+    messageElement.classList.remove('leaving');
     messageElement.textContent = text;
-    updateCurveball();
+    updateBonus();
+
+    if (!text || !activeBonus()) return;
+    messageTimer = setTimeout(() => {
+        messageElement.classList.add('leaving');
+        messageTimer = setTimeout(() => showMessage(''), MESSAGE_FADE);
+    }, MESSAGE_DURATION);
 }
 
 function showNextLetter(letter) {
@@ -336,9 +348,9 @@ function isRoundComplete() {
     return !timerEnabled && words.length === roundLength();
 }
 
-// The curveball for the word being played now, if there is one.
-function currentCurveball() {
-    return mode === 'daily' ? Daily.curveball(dailyNumber, words.length + 1) : undefined;
+// The bonus for the word being played now, if there is one.
+function currentBonus() {
+    return mode === 'daily' ? Daily.bonus(dailyNumber, words.length + 1) : undefined;
 }
 
 function waitForWords(attempts = 0) {
@@ -378,8 +390,8 @@ function addLink(word) {
     const hintsUsed = chain.hint ? chain.hint.shown - 1 : 0;
     const points = Math.max(1, word.length - hintsUsed);
     const now = Date.now();
-    const rule = currentCurveball();
-    const curveball = rule && (rule.test(word) ? 'hit' : 'missed');
+    const rule = currentBonus();
+    const bonus = rule && (rule.test(word) ? 'hit' : 'missed');
 
     words.push(word);
     chain.links.push({
@@ -387,18 +399,18 @@ function addLink(word) {
         startedWith: chain.letter,
         hintsUsed,
         isNewLetter,
-        curveball,
+        bonus,
         seconds: (now - chain.letterShownAt) / 1000,
     });
     chain.reached.add(lastLetter);
-    chain.score += points + (isNewLetter ? NEW_LETTER_BONUS : 0) + (curveball === 'hit' ? Daily.CURVEBALL_BONUS : 0);
+    chain.score += points + (isNewLetter ? NEW_LETTER_BONUS : 0) + (bonus === 'hit' ? Daily.BONUS_POINTS : 0);
     chain.letter = lastLetter === 'x' ? '' : lastLetter;
     chain.hint = null;
     chain.letterShownAt = now;
 
     let message = `+${points} for "${word}"`;
     if (isNewLetter) message += `, +${NEW_LETTER_BONUS} for reaching ${lastLetter.toUpperCase()}`;
-    if (curveball === 'hit') message += `, +${Daily.CURVEBALL_BONUS} for the curveball`;
+    if (bonus === 'hit') message += `, +${Daily.BONUS_POINTS} bonus`;
     message += chain.letter ? `. Next letter: ${chain.letter.toUpperCase()}` : '. Now use any letter';
 
     if (timerEnabled) {
@@ -420,7 +432,7 @@ function addLink(word) {
     showPoints([
         ['length', `+${points}`],
         isNewLetter && ['letter', `+${NEW_LETTER_BONUS}`],
-        curveball === 'hit' && ['bonus', `+${Daily.CURVEBALL_BONUS}!`],
+        bonus === 'hit' && ['bonus', `+${Daily.BONUS_POINTS}!`],
     ].filter(Boolean));
 
     const complete = isRoundComplete();
@@ -436,7 +448,7 @@ function addLink(word) {
             else endChain();
         }, LAST_WORD_PAUSE);
     }
-    if (curveball === 'hit' || words.length % 10 === 0) {
+    if (bonus === 'hit' || words.length % 10 === 0) {
         Sounds.play('reward');
     } else {
         Sounds.play(isNewLetter ? 'newLetter' : 'word', words.length - 1);
@@ -463,7 +475,7 @@ function showPoints(values) {
 function showHint() {
     if (!playing || !chain || isRoundComplete()) return;
     if (!chain.hint) {
-        const rule = currentCurveball();
+        const rule = currentBonus();
         const [word] = [
             ...(rule ? everydayWords(chain.letter, 1, rule.test) : []),
             ...everydayWords(chain.letter, 1),
@@ -512,7 +524,7 @@ function updateChain() {
     chainWordsElement.innerHTML = chainWordsHtml([...words].reverse());
     chainWordsElement.scrollLeft = 0;
 
-    updateCurveball();
+    updateBonus();
     showNextLetter(chain.letter);
 
     lettersElement.innerHTML = [...ALPHABET].map(letter =>
@@ -522,11 +534,15 @@ function updateChain() {
     updateHint();
 }
 
-function updateCurveball() {
-    const rule = playing && chain ? currentCurveball() : undefined;
-    curveballElement.hidden = !rule || messageElement.textContent !== '';
-    curveballElement.innerHTML = rule
-        ? `<b>${Daily.CURVEBALL_BONUS} Bonus points</b> if your word ${rule.text.replace(/\*(.+)\*/, '<b>$1</b>')}`
+function activeBonus() {
+    return playing && chain ? currentBonus() : undefined;
+}
+
+function updateBonus() {
+    const rule = activeBonus();
+    bonusElement.hidden = !rule || messageElement.textContent !== '';
+    bonusElement.innerHTML = rule
+        ? `<b>${Daily.BONUS_POINTS} Bonus points</b> if your word ${rule.text.replace(/\*(.+)\*/, '<b>$1</b>')}`
         : '';
 }
 
@@ -617,7 +633,7 @@ function showDailyResult() {
     showMessage(`Daily #${dailyNumber} complete!`);
     showChainSummary(`${note}Come back tomorrow for a new one.`,
         `<pre id="share-text">${Daily.shareText(dailyNumber, chain)}</pre>
-        <p>🟪 new letter, ⬜ letter already reached, ⭐ curveball met, ⚪ curveball missed</p>`);
+        <p>🟪 new letter, ⬜ letter already reached, ⭐ bonus earned, ⚪ bonus missed</p>`);
     shareButton.textContent = 'Share result';
     showResults();
 }

@@ -1,20 +1,20 @@
 // The Daily challenge: one puzzle per calendar day, the same for everyone.
 //
 // Puzzles are worked out from the date, so there's no server. That means changing
-// STARTING_LETTERS, CURVEBALLS or the picking logic changes today's puzzle for anyone
+// STARTING_LETTERS, BONUS_RULES or the picking logic changes today's puzzle for anyone
 // who hasn't loaded the new version, so release changes like that with care.
 const Daily = (() => {
     const DAY_ONE = Date.UTC(2026, 11, 23); // the date of Daily #1
     const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
     const LENGTH = 10;
-    const CURVEBALL_POSITIONS = [3, 6, 9]; // the 3rd, 6th and 9th words
-    const CURVEBALL_BONUS = 5;
+    const BONUS_POSITIONS = [3, 6, 9]; // the 3rd, 6th and 9th words
+    const BONUS_POINTS = 5;
     const STARTING_LETTERS = 'abcdefghilmnoprstw';
 
     // Every rule can be met with everyday words from every starting letter.
     // The text completes "5 Bonus points if your word...", with the part between asterisks highlighted.
-    const CURVEBALLS = [
+    const BONUS_RULES = [
         () => ({ text: 'has *7 or more letters*', test: word => word.length >= 7 }),
         () => ({ text: 'has *exactly 5 letters*', test: word => word.length === 5 }),
         () => ({ text: 'has *a double letter* (like “apple”)', test: word => /(.)\1/.test(word) }),
@@ -59,13 +59,13 @@ const Daily = (() => {
         const letter = shuffle(STARTING_LETTERS, seededRandom(-1 - cycle))[position];
 
         const random = seededRandom(day);
-        const rules = shuffle(CURVEBALLS, random).slice(0, CURVEBALL_POSITIONS.length).map(make => make(random));
+        const rules = shuffle(BONUS_RULES, random).slice(0, BONUS_POSITIONS.length).map(make => make(random));
         return { day, letter, rules };
     }
 
-    // The curveball for a word, counting from 1, or undefined if it doesn't have one.
-    function curveball(day, position) {
-        return puzzle(day).rules[CURVEBALL_POSITIONS.indexOf(position)];
+    // The bonus for a word, counting from 1, or undefined if it doesn't have one.
+    function bonus(day, position) {
+        return puzzle(day).rules[BONUS_POSITIONS.indexOf(position)];
     }
 
     /* Saved progress. Saving after every word and hint keeps it to one attempt. */
@@ -109,21 +109,21 @@ const Daily = (() => {
 
     function shareText(day, chain) {
         const squares = chain.links.map(link => {
-            if (link.curveball) return link.curveball === 'hit' ? '⭐' : '⚪';
+            if (link.bonus) return link.bonus === 'hit' ? '⭐' : '⚪';
             return link.isNewLetter ? '🟪' : '⬜';
         }).join('');
-        const hits = chain.links.filter(link => link.curveball === 'hit').length;
+        const hits = chain.links.filter(link => link.bonus === 'hit').length;
         const hints = chain.links.reduce((total, link) => total + link.hintsUsed, 0);
         const site = location.protocol === 'file:' ? 'https://wordwiz.xyz' : location.origin;
         return [
             `WordWiz Daily #${day}`,
             `${chain.score} points`,
-            `Curveballs: ${hits}/${CURVEBALL_POSITIONS.length} · Hints: ${hints || 'none'}`,
+            `Bonuses: ${hits}/${BONUS_POSITIONS.length} · Hints: ${hints || 'none'}`,
             squares,
             `${site}/#daily`
         ].join('\n');
     }
 
-    return { LENGTH, CURVEBALL_BONUS, STARTING_LETTERS, today, puzzle, curveball, load, save, status,
+    return { LENGTH, BONUS_POINTS, STARTING_LETTERS, today, puzzle, bonus, load, save, status,
         loadStats, currentStreak, recordResult, shareText };
 })();

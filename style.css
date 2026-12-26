@@ -120,7 +120,7 @@ p {
   position: relative;
   flex-direction: column;
   background-color: var(--white);
-  border-radius: 28px;
+  border-radius: 24px;
 }
 
 .game-inputs {
@@ -128,7 +128,7 @@ p {
   gap: 4px;
   padding: 24px;
   background: var(--tint);
-  border-radius: 28px 28px 0 0;
+  border-radius: 24px 24px 0 0;
 }
 
 #next-letter,
@@ -169,6 +169,7 @@ p {
 }
 
 .game-body {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -186,10 +187,14 @@ p {
   gap: 12px;
   justify-content: space-between;
   align-items: center;
-  min-height: 56px;
+  min-height: 52px;
+  margin-bottom: 12px; /* clears the points that jump out of the word below */
 }
 
-.finished .game-info { min-height: 0; }
+.finished .game-info {
+  min-height: 0;
+  margin: 0;
+}
 
 /* Form Elements */
 input[type="text"] {
@@ -238,19 +243,30 @@ button#start-game.disabled {
 
 /* Messages and Info */
 #message,
-#curveball {
+#bonus {
   margin: 0;
   outline: none;
   font-size: var(--type-base);
   font-weight: 700;
-  line-height: 28px;
+  line-height: 1.1;
   color: var(--text);
   overflow-wrap: anywhere;
 }
 
 #message:empty { display: none; }
 
-#curveball b { color: var(--base); }
+#message.leaving {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+#bonus { animation: fade-in 0.3s; }
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+
+#bonus b { color: var(--base); }
 
 .finished #message {
   font-size: var(--type-title);
@@ -403,7 +419,7 @@ body[data-mode="daily"] #timer-picker,
 #game-container:not(.finished).hinting .game-actions,
 #game-container:not(.hinting) #hint-text,
 #game-container.finished #timer-container,
-#game-container.finished #curveball,
+#game-container.finished #bonus,
 #game-container.finished #points,
 #game-container:not(.finished) #summary,
 #game-container:not(.finished) #play-again {
@@ -493,7 +509,7 @@ button:disabled {
 #chain-words {
   display: flex;
   gap: 4px;
-  height: 40px;
+  height: 32px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -512,7 +528,8 @@ button:disabled {
   padding: 4px 12px;
   background: var(--tint);
   border-radius: 8px;
-  line-height: 32px;
+  font-size: 1.125rem; /* 18px */
+  line-height: 24px;
   overflow-wrap: anywhere;
 }
 
@@ -535,13 +552,21 @@ button:disabled {
   gap: 4px;
 }
 
+/* One row where there's room, so the squares don't grow too tall */
+@container (min-width: 600px) {
+  #letters { grid-template-columns: repeat(26, 1fr); }
+}
+
 #letters span {
-  padding: 4px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  aspect-ratio: 1;
   background: var(--tint);
   border-radius: 4px;
-  font-size: 1.125rem; /* 18px */
-  line-height: 24px;
-  text-align: center;
+  font-size: 1rem; /* 16px */
+  line-height: 1;
   color: var(--shade);
 }
 
@@ -560,6 +585,7 @@ button:disabled {
 
 .playing .game-footer button {
   height: 44px;
+  border-radius: var(--radius);
   padding: 0 12px;
   font-size: 1.125rem; /* 18px */
 }
@@ -617,11 +643,11 @@ button:disabled {
 
 @keyframes points {
   0%   { opacity: 0; transform: translateY(28px) scale(0.4) rotate(0deg); }
-  16%  { opacity: 1; transform: translateY(-8px) scale(1.24) rotate(var(--tilt)); }
+  16%  { opacity: 1; transform: translateY(-4px) scale(1.2) rotate(var(--tilt)); }
   28%  { transform: translateY(2px) scale(0.96) rotate(var(--tilt)); }
   36%  { transform: translateY(0) scale(1) rotate(var(--tilt)); }
   60%  { opacity: 1; transform: translateY(0) scale(1) rotate(var(--tilt)); }
-  100% { opacity: 0; transform: translate(var(--drift), -32px) scale(1) rotate(var(--tilt)); }
+  100% { opacity: 0; transform: translate(var(--drift), -24px) scale(1) rotate(var(--tilt)); }
 }
 
 @keyframes points-still {
@@ -685,6 +711,7 @@ button:disabled {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
   #points span { animation-name: points-still; }
+  #bonus { animation: none; }
 }
 
 /* Media Queries */
@@ -701,7 +728,7 @@ button:disabled {
   .container {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 1fr;
-    gap: 48px;
+    gap: 0; /* .start already has a margin below it */
   }
   .header {
     flex-direction: column;
@@ -722,6 +749,9 @@ button:disabled {
     gap: 16px;
     padding: 16px;
   }
+  /* Scores come before the instructions, once there are any */
+  .high-scores { order: -1; }
+  body[data-mode="classic"] .high-scores:has(#history-container:empty) { display: none; }
   h1.active { 
     z-index: 1001; 
     position: relative; 
@@ -748,12 +778,14 @@ button:disabled {
 /* Keep messages and bonuses to two lines on narrower phones */
 @media (max-width: 389px) {
   .playing #message,
-  .playing #curveball { font-size: 1.25rem; }
+  .playing #bonus { font-size: 1.25rem; }
 }
 
 @media (max-width: 359px) {
   .playing #message,
-  .playing #curveball { font-size: 1rem; }
+  .playing #bonus { font-size: 1rem; }
 
   #game-container .game-inputs input { font-size: 1.125rem; }
+
+  #letters span { font-size: 0.875rem; }
 }
