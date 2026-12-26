@@ -53,6 +53,7 @@
           <legend class="visually-hidden">Game mode</legend>
           <label><input type="radio" name="mode" value="classic" checked><span>Classic</span></label>
           <label><input type="radio" name="mode" value="chain"><span>Chain</span></label>
+          <label><input type="radio" name="mode" value="daily"><span>Daily</span></label>
         </fieldset>
       </div>
       <div class="start">
@@ -60,7 +61,7 @@
           <input type="text" id="seed-letter" maxlength="1" class="uppercase" style="width: 60px;" autocomplete="off">
           <label for="seed-letter" class="color-base">Choose a letter</label>
         </div>
-        <div class="block">
+        <div id="timer-picker" class="block">
           <label class="switch">
             <input type="checkbox" id="timer-toggle">
             <span class="slider round"></span>
@@ -71,30 +72,38 @@
       </div>
 
       <div id="game-container" class="shadow" style="display: none;">
-        <div class="game-info">
-          <h2 id="message" tabindex="-1" aria-live="polite"></h2>
-          <div id="timer-container"><h2 id="timer"><span>01:00</span></h2></div>
-        </div>
-        <div id="chain-panel">
-          <p id="chain-status"></p>
-          <div id="chain-words"></div>
-        </div>
         <div class="game-inputs">
           <div id="next-letter" role="img"></div>
-          <input type="text" id="word-input" placeholder="Enter a word" aria-label="Enter a word" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-          <button id="submit-word">ADD WORD</button>
+          <input type="text" id="word-input" placeholder="Enter a word" aria-label="Enter a word" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+          <button id="submit-word">ADD</button>
         </div>
-        <div id="chain-help">
-          <button id="hint" class="quiet">Hint</button>
-          <p id="hint-text" aria-live="polite"></p>
+        <div class="game-body">
+          <!-- Always the same height during a round, so messages and bonuses don't move anything -->
+          <div class="game-info">
+            <h2 id="message" tabindex="-1" aria-live="polite"></h2>
+            <p id="bonus" aria-live="polite" hidden></p>
+            <div id="timer-container"><div id="timer"></div></div>
+          </div>
+          <div id="chain-panel">
+            <div id="chain-words"></div>
+            <div id="points" aria-hidden="true"></div>
+            <p id="chain-status"></p>
+          </div>
+          <div id="letters" role="img"></div>
+          <div id="word-list"></div>
+          <div id="summary"></div>
+          <div class="game-footer">
+            <button id="hint" class="quiet">Hint</button>
+            <p id="hint-text" aria-live="polite"></p>
+            <div class="game-actions">
+              <button id="play-again">Play again</button>
+              <button id="share">Share result</button>
+              <button id="stop-game" class="quiet" disabled>Stop Game</button>
+            </div>
+          </div>
+          <div id="summary-details"></div>
         </div>
-        <div id="letters" role="img"></div>
-        <div id="word-list"></div>
-        <div id="summary"></div>
-        <div class="game-actions">
-          <button id="play-again">Play again</button>
-          <button id="stop-game" class="quiet" disabled>Stop Game</button>
-        </div>
+        <p id="announcer" class="visually-hidden" aria-live="polite"></p>
       </div>
     </div>
 
@@ -112,6 +121,17 @@
           </ul>
           <p>Add a timer to play until the clock runs out. Every word earns extra seconds, and longer words earn more.</p>
         </div>
+        <div id="daily-instructions">
+          <p>A new challenge every day. Everyone gets the same starting letter and bonuses, and you get one try. There’s no clock.</p>
+          <ul>
+            <li>Make a chain of 10 words. Each one starts with the last letter of the one before.</li>
+            <li>Score 1 point per letter, plus 5 when a word ends in a letter you haven’t reached yet.</li>
+            <li>Three times, you can earn 5 bonus points for a certain kind of word, like one with 7 or more letters. Go for it, or play any word you like.</li>
+            <li>End a word in X and your next word can start with any letter.</li>
+            <li>Stuck? A hint reveals one letter and costs 1 point.</li>
+          </ul>
+          <p>Need a break? Your progress is saved until midnight.</p>
+        </div>
         <div id="classic-instructions">
           <p>Choose a letter then type as many words as you can think of that start with that letter.</p>
           <p>For an extra challenge, add a timer. You’ll have one minute to type as many words as you can think of.</p>
@@ -121,11 +141,13 @@
       <div class="high-scores">
         <h2>High Scores</h2>
         <div id="chain-scores"></div>
+        <div id="daily-scores"></div>
         <div id="history-container"></div>
       </div>
     </div>
   </div>
 <script src="sounds.js"></script>
+<script src="daily.js"></script>
 <script src="script.js"></script>
 <script src="words/words.js" async></script>
 </body>
