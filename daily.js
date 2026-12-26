@@ -13,15 +13,16 @@ const Daily = (() => {
     const STARTING_LETTERS = 'abcdefghilmnoprstw';
 
     // Every rule can be met with everyday words from every starting letter.
+    // The text completes "5 Bonus points if your word...", with the part between asterisks highlighted.
     const CURVEBALLS = [
-        () => ({ text: 'has 7 or more letters', test: word => word.length >= 7 }),
-        () => ({ text: 'has exactly 5 letters', test: word => word.length === 5 }),
-        () => ({ text: 'has a double letter, like the PP in apple', test: word => /(.)\1/.test(word) }),
-        () => ({ text: 'has 3 or more vowels (A, E, I, O, U)', test: word => (word.match(/[aeiou]/g) || []).length >= 3 }),
-        () => ({ text: 'doesn’t end in E, S or D', test: word => !/[esd]$/.test(word) }),
+        () => ({ text: 'has *7 or more letters*', test: word => word.length >= 7 }),
+        () => ({ text: 'has *exactly 5 letters*', test: word => word.length === 5 }),
+        () => ({ text: 'has *a double letter* (like “apple”)', test: word => /(.)\1/.test(word) }),
+        () => ({ text: 'has *3 or more vowels* (A, E, I, O, U)', test: word => (word.match(/[aeiou]/g) || []).length >= 3 }),
+        () => ({ text: '*doesn’t end in E, S or D*', test: word => !/[esd]$/.test(word) }),
         random => {
             const letter = 'nort'[Math.floor(random() * 4)];
-            return { text: `has the letter ${letter.toUpperCase()} in it`, test: word => word.includes(letter) };
+            return { text: `has *the letter ${letter.toUpperCase()}* in it`, test: word => word.includes(letter) };
         }
     ];
 

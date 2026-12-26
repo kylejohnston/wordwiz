@@ -72,32 +72,37 @@
       </div>
 
       <div id="game-container" class="shadow" style="display: none;">
-        <div class="game-info">
-          <h2 id="message" tabindex="-1" aria-live="polite"></h2>
-          <div id="timer-container"><h2 id="timer"><span>01:00</span></h2></div>
-        </div>
-        <div id="chain-panel">
-          <p id="chain-status"></p>
-          <div id="chain-words"></div>
-          <p id="curveball" aria-live="polite" hidden></p>
-        </div>
         <div class="game-inputs">
           <div id="next-letter" role="img"></div>
           <input type="text" id="word-input" placeholder="Enter a word" aria-label="Enter a word" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-          <button id="submit-word">ADD<span> WORD</span></button>
+          <button id="submit-word">ADD</button>
         </div>
-        <div id="chain-help">
-          <button id="hint" class="quiet">Hint</button>
-          <p id="hint-text" aria-live="polite"></p>
+        <div class="game-body">
+          <!-- Always the same height during a round, so messages and bonuses don't move anything -->
+          <div class="game-info">
+            <h2 id="message" tabindex="-1" aria-live="polite"></h2>
+            <p id="curveball" aria-live="polite" hidden></p>
+            <div id="timer-container"><div id="timer"></div></div>
+          </div>
+          <div id="chain-panel">
+            <div id="chain-words"></div>
+            <div id="points" aria-hidden="true"></div>
+            <p id="chain-status"></p>
+          </div>
+          <div id="letters" role="img"></div>
+          <div id="word-list"></div>
+          <div id="summary"></div>
+          <div class="game-footer">
+            <button id="hint" class="quiet">Hint</button>
+            <p id="hint-text" aria-live="polite"></p>
+            <div class="game-actions">
+              <button id="play-again">Play again</button>
+              <button id="share">Share result</button>
+              <button id="stop-game" class="quiet" disabled>Stop Game</button>
+            </div>
+          </div>
         </div>
-        <div id="letters" role="img"></div>
-        <div id="word-list"></div>
-        <div id="summary"></div>
-        <div class="game-actions">
-          <button id="play-again">Play again</button>
-          <button id="share">Share result</button>
-          <button id="stop-game" class="quiet" disabled>Stop Game</button>
-        </div>
+        <p id="announcer" class="visually-hidden" aria-live="polite"></p>
       </div>
     </div>
 
@@ -120,7 +125,7 @@
           <ul>
             <li>Make a chain of 10 words. Each one starts with the last letter of the one before.</li>
             <li>Score 1 point per letter, plus 5 when a word ends in a letter you haven’t reached yet.</li>
-            <li>Three words come with a curveball, like “has 7 or more letters”. Meet it for 5 more points, or play any word you like.</li>
+            <li>Three words come with a curveball, like “7 or more letters”. Meet it for 5 bonus points, or play any word you like.</li>
             <li>End a word in X and your next word can start with any letter.</li>
             <li>Stuck? A hint reveals one letter and costs 1 point.</li>
           </ul>
