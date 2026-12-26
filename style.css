@@ -243,7 +243,7 @@ button#start-game.disabled {
 
 /* Messages and Info */
 #message,
-#bonus {
+#prompt {
   margin: 0;
   outline: none;
   font-size: var(--type-base);
@@ -260,13 +260,16 @@ button#start-game.disabled {
   transition: opacity 0.3s;
 }
 
-#bonus { animation: fade-in 0.3s; }
+#prompt {
+  text-wrap: balance;
+  animation: fade-in 0.3s;
+}
 
 @keyframes fade-in {
   from { opacity: 0; }
 }
 
-#bonus b { color: var(--base); }
+#prompt b { color: var(--base); }
 
 .finished #message {
   font-size: var(--type-title);
@@ -419,9 +422,10 @@ body[data-mode="daily"] #timer-picker,
 #game-container:not(.finished).hinting .game-actions,
 #game-container:not(.hinting) #hint-text,
 #game-container.finished #timer-container,
-#game-container.finished #bonus,
+#game-container.finished #prompt,
 #game-container.finished #points,
 #game-container:not(.finished) #summary,
+#game-container:not(.finished) #summary-details,
 #game-container:not(.finished) #play-again {
   display: none;
 }
@@ -541,7 +545,7 @@ button:disabled {
   justify-content: space-between;
   gap: 24px;
   margin: 0;
-  line-height: 32px;
+  line-height: 24px;
 }
 
 #chain-status b { font-weight: 500; }
@@ -582,6 +586,9 @@ button:disabled {
   justify-content: space-between;
   gap: 12px;
 }
+
+/* With the gap, 12px: the same space the letters have above them */
+.playing .game-footer { margin-top: 4px; }
 
 .playing .game-footer button {
   height: 44px;
@@ -655,7 +662,13 @@ button:disabled {
   100%    { opacity: 0; transform: rotate(var(--tilt)); }
 }
 
-#summary p { margin-bottom: 12px; }
+#summary p,
+#summary-details p { margin-bottom: 12px; }
+
+#summary .note {
+  margin: 0;
+  line-height: 1.2;
+}
 
 #summary .final-score strong {
   font-size: 3rem;
@@ -663,9 +676,9 @@ button:disabled {
   color: var(--base);
 }
 
-#summary dl { margin: 0 0 12px; }
+#summary-details dl { margin: 0 0 12px; }
 
-#summary dl div {
+#summary-details dl div {
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -673,7 +686,7 @@ button:disabled {
   border-top: 2px solid var(--tint);
 }
 
-#summary dd {
+#summary-details dd {
   margin: 0;
   font-weight: 700;
   overflow-wrap: anywhere;
@@ -711,7 +724,7 @@ button:disabled {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
   #points span { animation-name: points-still; }
-  #bonus { animation: none; }
+  #prompt { animation: none; }
 }
 
 /* Media Queries */
@@ -775,15 +788,15 @@ button:disabled {
   }
 }
 
-/* Keep messages and bonuses to two lines on narrower phones */
+/* Keep messages and prompts to two lines on narrower phones */
 @media (max-width: 389px) {
   .playing #message,
-  .playing #bonus { font-size: 1.25rem; }
+  .playing #prompt { font-size: 1.25rem; }
 }
 
 @media (max-width: 359px) {
   .playing #message,
-  .playing #bonus { font-size: 1rem; }
+  .playing #prompt { font-size: 1rem; }
 
   #game-container .game-inputs input { font-size: 1.125rem; }
 

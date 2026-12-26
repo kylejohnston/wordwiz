@@ -78,10 +78,10 @@
           <button id="submit-word">ADD</button>
         </div>
         <div class="game-body">
-          <!-- Always the same height during a round, so messages and bonuses don't move anything -->
+          <!-- Always the same height during a round, so messages and prompts don't move anything -->
           <div class="game-info">
             <h2 id="message" tabindex="-1" aria-live="polite"></h2>
-            <p id="bonus" aria-live="polite" hidden></p>
+            <p id="prompt" aria-live="polite" hidden></p>
             <div id="timer-container"><div id="timer"></div></div>
           </div>
           <div id="chain-panel">
@@ -101,6 +101,7 @@
               <button id="stop-game" class="quiet" disabled>Stop Game</button>
             </div>
           </div>
+          <div id="summary-details"></div>
         </div>
         <p id="announcer" class="visually-hidden" aria-live="polite"></p>
       </div>
