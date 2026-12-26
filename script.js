@@ -21,7 +21,7 @@ const chainStatusElement = byId('chain-status');
 const chainWordsElement = byId('chain-words');
 const chainScoresElement = byId('chain-scores');
 const dailyScoresElement = byId('daily-scores');
-const promptElement = byId('prompt');
+const bonusElement = byId('bonus');
 const nextLetterElement = byId('next-letter');
 const lettersElement = byId('letters');
 const hintButton = byId('hint');
@@ -37,7 +37,7 @@ const ALPHABET = 'abcdefghijklmnopqrstuvwxyz';
 const CHAIN_LENGTH = 20;            // words in a round without the timer
 const MIN_WORD_LENGTH = 3;
 const NEW_LETTER_BONUS = 5;
-const MESSAGE_DURATION = 4000;      // milliseconds a message covers a prompt
+const MESSAGE_DURATION = 4000;      // milliseconds a message covers a bonus
 const MESSAGE_FADE = 300;           // milliseconds, matches .leaving in style.css
 const LAST_WORD_PAUSE = 1600;       // milliseconds to see the last word's points before the results
 const TRICKY_SECONDS = 8;           // slower than this counts as a tricky letter
@@ -107,7 +107,7 @@ wordInput.addEventListener('keydown', event => {
     if (!event.repeat) submitWord();
 });
 seedLetterInput.addEventListener('input', updateStartButton);
-// Typing clears an error, which brings back any prompt it was covering.
+// Typing clears an error, which brings back any bonus it was covering.
 wordInput.addEventListener('input', () => {
     if (messageElement.textContent) showMessage('');
 });
@@ -267,15 +267,15 @@ function updateTimerDisplay() {
     timerElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 }
 
-// Messages and prompts share one space, so only one shows at a time.
-// A message covering a prompt fades out after a few seconds to bring the prompt back.
+// Messages and bonuses share one space, so only one shows at a time.
+// A message covering a bonus fades out after a few seconds to bring the bonus back.
 function showMessage(text) {
     clearTimeout(messageTimer);
     messageElement.classList.remove('leaving');
     messageElement.textContent = text;
-    updatePrompt();
+    updateBonus();
 
-    if (!text || !promptHtml()) return;
+    if (!text || !activeBonus()) return;
     messageTimer = setTimeout(() => {
         messageElement.classList.add('leaving');
         messageTimer = setTimeout(() => showMessage(''), MESSAGE_FADE);
@@ -526,7 +526,7 @@ function updateChain() {
     chainWordsElement.innerHTML = chainWordsHtml([...words].reverse());
     chainWordsElement.scrollLeft = 0;
 
-    updatePrompt();
+    updateBonus();
     showNextLetter(chain.letter);
 
     lettersElement.innerHTML = [...ALPHABET].map(letter =>
@@ -536,19 +536,16 @@ function updateChain() {
     updateHint();
 }
 
-// How to start for the first word, then the bonus on words that have one.
-function promptHtml() {
-    if (!playing || (isChained() && !chain)) return '';
-    if (words.length === 0) return `Enter any word that starts with&nbsp;<b>${seedLetter.toUpperCase()}</b>`;
-    const rule = chain && currentBonus();
-    if (!rule) return '';
-    return `<b>${Daily.BONUS_POINTS} Bonus points</b> if your word ${rule.text.replace(/\*(.+)\*/, '<b>$1</b>')}`;
+function activeBonus() {
+    return playing && chain ? currentBonus() : undefined;
 }
 
-function updatePrompt() {
-    const html = promptHtml();
-    promptElement.hidden = !html || messageElement.textContent !== '';
-    promptElement.innerHTML = html;
+function updateBonus() {
+    const rule = activeBonus();
+    bonusElement.hidden = !rule || messageElement.textContent !== '';
+    bonusElement.innerHTML = rule
+        ? `<b>${Daily.BONUS_POINTS} Bonus points</b> if your word ${rule.text.replace(/\*(.+)\*/, '<b>$1</b>')}`
+        : '';
 }
 
 function endChain() {

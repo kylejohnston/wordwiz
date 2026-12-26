@@ -243,7 +243,7 @@ button#start-game.disabled {
 
 /* Messages and Info */
 #message,
-#prompt {
+#bonus {
   margin: 0;
   outline: none;
   font-size: var(--type-base);
@@ -260,7 +260,7 @@ button#start-game.disabled {
   transition: opacity 0.3s;
 }
 
-#prompt {
+#bonus {
   text-wrap: balance;
   animation: fade-in 0.3s;
 }
@@ -269,7 +269,7 @@ button#start-game.disabled {
   from { opacity: 0; }
 }
 
-#prompt b { color: var(--base); }
+#bonus b { color: var(--base); }
 
 .finished #message {
   font-size: var(--type-title);
@@ -422,7 +422,7 @@ body[data-mode="daily"] #timer-picker,
 #game-container:not(.finished).hinting .game-actions,
 #game-container:not(.hinting) #hint-text,
 #game-container.finished #timer-container,
-#game-container.finished #prompt,
+#game-container.finished #bonus,
 #game-container.finished #points,
 #game-container:not(.finished) #summary,
 #game-container:not(.finished) #summary-details,
@@ -435,6 +435,7 @@ body[data-mode="daily"] #timer-picker,
   border: none;
   margin: 0;
   padding: 4px;
+  border-radius: 20px; /* the buttons' 16px plus the padding */
   gap: 4px;
   min-width: 0;
   max-width: 100%;
@@ -458,7 +459,7 @@ body[data-mode="daily"] #timer-picker,
 .modes span {
   display: block;
   padding: 16px 20px;
-  border-radius: calc(var(--radius) * 1.5);
+  border-radius: 16px;
   line-height: 32px;
   color: var(--text);
 }
@@ -724,7 +725,7 @@ button:disabled {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
   #points span { animation-name: points-still; }
-  #prompt { animation: none; }
+  #bonus { animation: none; }
 }
 
 /* Media Queries */
@@ -732,6 +733,14 @@ button:disabled {
   body {
     padding: var(--unit-9);
   }
+}
+
+/* More room between the parts of the game card on larger screens */
+@media (min-width: 801px) {
+  .playing .game-body,
+  .playing #chain-panel { gap: 16px; }
+
+  .playing .game-info { margin-bottom: 4px; }
 }
 
 @media (max-width: 800px) {
@@ -788,15 +797,15 @@ button:disabled {
   }
 }
 
-/* Keep messages and prompts to two lines on narrower phones */
+/* Keep messages and bonuses to two lines on narrower phones */
 @media (max-width: 389px) {
   .playing #message,
-  .playing #prompt { font-size: 1.25rem; }
+  .playing #bonus { font-size: 1.25rem; }
 }
 
 @media (max-width: 359px) {
   .playing #message,
-  .playing #prompt { font-size: 1rem; }
+  .playing #bonus { font-size: 1rem; }
 
   #game-container .game-inputs input { font-size: 1.125rem; }
 
