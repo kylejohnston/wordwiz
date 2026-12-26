@@ -4,7 +4,7 @@
 // STARTING_LETTERS, BONUS_RULES or the picking logic changes today's puzzle for anyone
 // who hasn't loaded the new version, so release changes like that with care.
 const Daily = (() => {
-    const DAY_ONE = Date.UTC(2026, 11, 23); // the date of Daily #1
+    const DAY_ONE = Date.UTC(2026, 11, 26); // the date of Daily #1
     const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
     const LENGTH = 10;
